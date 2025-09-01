@@ -1,0 +1,208 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Responsive Slideshow</title>
+  <style>
+    :root {
+      --slide-aspect: 16/9;      /* change to 4/3, 1/1, etc. */
+      --transition-ms: 450ms;     /* slide animation speed */
+      --autoplay-ms: 3000;        /* autoplay delay */
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background:#0f172a; color:#e5e7eb; }
+
+    .container { max-width: 960px; margin: 40px auto; padding: 0 16px; }
+    h1 { font-weight: 700; letter-spacing: 0.2px; font-size: clamp(22px, 2.8vw, 32px); margin: 0 0 16px; }
+    p { opacity: 0.85; margin: 0 0 20px; }
+
+    .slideshow { position: relative; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    /* viewport */
+    .viewport { aspect-ratio: var(--slide-aspect); width: 100%; overflow: hidden; border-radius: var(--radius); background: #0b1220; box-shadow: 0 10px 30px rgb(0 0 0 / .35);
+      border: 1px solid rgb(255 255 255 / .08);
+    }
+
+    /* track */
+    .track { display: flex; height: 100%; width: 100%; transform: translateX(0); transition: transform var(--transition-ms) ease; }
+    .slide { position: relative; min-width: 100%; height: 100%; }
+
+    .slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px; background: linear-gradient(180deg, transparent, rgb(0 0 0 / .55)); color: #f8fafc; font-size: 14px; text-shadow: 0 1px 6px rgb(0 0 0 / .6); }
+
+    /* controls */
+    .ctrl { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; pointer-events: none; }
+    .btn { pointer-events: auto; align-self: center; width: clamp(34px, 8vw, 48px); aspect-ratio: 1; border-radius: 999px; border: 1px solid rgb(255 255 255 / .16); background: rgb(0 0 0 / .35); backdrop-filter: blur(3px); display: grid; place-items: center; margin: 0 8px; cursor: pointer; transition: transform .1s ease, background .2s ease; }
+    .btn:active { transform: scale(.96); }
+    .btn svg { width: 60%; height: 60%; fill: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .6)); }
+
+    .prev-wrap { display: flex; justify-content: flex-start; padding-left: 8px; }
+    .next-wrap { display: flex; justify-content: flex-end; padding-right: 8px; }
+
+    /* dots */
+    .dots { display: flex; gap: 8px; position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px; background: rgb(0 0 0 / .35); padding: 8px 10px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(3px); }
+    .dot { width: 9px; height: 9px; border-radius: 999px; background: rgb(255 255 255 / .45); border: none; cursor: pointer; }
+    .dot[aria-current="true"] { background: #fff; }
+
+    /* play/pause */
+    .toolbar { margin-top: 8px; display: flex; gap: 10px; align-items: center; }
+    .pill { border-radius: 999px; border: 1px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .06); padding: 8px 12px; font-size: 14px; cursor: pointer; }
+
+    /* small helper text */
+    .hint { opacity: .65; font-size: 13px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .track { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Responsive Slideshow (HTML/CSS/JS)</h1>
+    <p>Swipe on mobile, click arrows or dots, or use ←/→ keys. Autoplay can be toggled.</p>
+
+    <div class="slideshow" id="slider" aria-roledescription="carousel" aria-label="Image slideshow" aria-live="polite">
+      <div class="viewport">
+        <div class="track" role="list">
+          <!-- Replace these sample slides with your own images -->
+          <figure class="slide" role="group" aria-roledescription="slide" aria-label="1 of 5">
+            <img src="https://picsum.photos/id/1003/1200/800" alt="Snowy mountain peak under blue sky" />
+            <figcaption class="caption">Snowy ridge at sunrise</figcaption>
+          </figure>
+          <figure class="slide" role="group" aria-roledescription="slide" aria-label="2 of 5">
+            <img src="https://picsum.photos/id/1015/1200/800" alt="River flowing through a forest" />
+            <figcaption class="caption">Quiet river bend</figcaption>
+          </figure>
+          <figure class="slide" role="group" aria-roledescription="slide" aria-label="3 of 5">
+            <img src="https://picsum.photos/id/1025/1200/800" alt="Golden retriever dog looking at camera" />
+            <figcaption class="caption">Golden friend</figcaption>
+          </figure>
+          <figure class="slide" role="group" aria-roledescription="slide" aria-label="4 of 5">
+            <img src="https://picsum.photos/id/1035/1200/800" alt="Desert dunes at dusk" />
+            <figcaption class="caption">Dunes at dusk</figcaption>
+          </figure>
+          <figure class="slide" role="group" aria-roledescription="slide" aria-label="5 of 5">
+            <img src="https://picsum.photos/id/1043/1200/800" alt="City skyline with lights at night" />
+            <figcaption class="caption">City lights</figcaption>
+          </figure>
+        </div>
+        <!-- arrows overlay -->
+        <div class="ctrl" aria-hidden="true">
+          <div class="prev-wrap">
+            <button class="btn prev" type="button" aria-label="Previous slide">
+              <svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+            </button>
+          </div>
+          <div class="next-wrap">
+            <button class="btn next" type="button" aria-label="Next slide">
+              <svg viewBox="0 0 24 24"><path d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
+            </button>
+          </div>
+        </div>
+        <!-- dots -->
+        <div class="dots" role="tablist" aria-label="Slide selectors"></div>
+      </div>
+
+      <div class="toolbar">
+        <button id="toggleAutoplay" class="pill" type="button" aria-pressed="true">Pause autoplay</button>
+        <span class="hint">Tip: long-press on mobile to pause.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const root = document.getElementById('slider');
+      const track = root.querySelector('.track');
+      const slides = Array.from(root.querySelectorAll('.slide'));
+      const prevBtn = root.querySelector('.prev');
+      const nextBtn = root.querySelector('.next');
+      const dotsWrap = root.querySelector('.dots');
+      const toggleBtn = document.getElementById('toggleAutoplay');
+
+      let index = 0; // current slide
+      let autoplay = true;
+      let timer = null;
+      const delay = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--autoplay-ms')) || 3000;
+
+      // Build dots
+      slides.forEach((_, i) => {
+        const b = document.createElement('button');
+        b.className = 'dot';
+        b.type = 'button';
+        b.setAttribute('role','tab');
+        b.setAttribute('aria-controls', 'slide-' + (i+1));
+        b.addEventListener('click', () => goTo(i));
+        dotsWrap.appendChild(b);
+      });
+
+      function update() {
+        track.style.transform = `translateX(-${index * 100}%)`;
+        dotsWrap.querySelectorAll('.dot').forEach((d, i) => d.setAttribute('aria-current', i === index ? 'true' : 'false'));
+        // Update aria labels for screen readers
+        slides.forEach((s, i) => s.setAttribute('aria-label', `${i+1} of ${slides.length}`));
+      }
+
+      function goTo(i) {
+        index = (i + slides.length) % slides.length;
+        update();
+        restartAutoplay();
+      }
+
+      function next() { goTo(index + 1); }
+      function prev() { goTo(index - 1); }
+
+      prevBtn.addEventListener('click', prev);
+      nextBtn.addEventListener('click', next);
+
+      // Keyboard support
+      root.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') next();
+        else if (e.key === 'ArrowLeft') prev();
+      });
+      root.tabIndex = 0; // make focusable for key events
+
+      // Autoplay
+      function startAutoplay() {
+        if (timer) return;
+        timer = setInterval(next, delay);
+        toggleBtn.textContent = 'Pause autoplay';
+        toggleBtn.setAttribute('aria-pressed', 'true');
+      }
+      function stopAutoplay() {
+        clearInterval(timer); timer = null;
+        toggleBtn.textContent = 'Start autoplay';
+        toggleBtn.setAttribute('aria-pressed', 'false');
+      }
+      function restartAutoplay() { if (autoplay) { stopAutoplay(); startAutoplay(); } }
+
+      toggleBtn.addEventListener('click', () => {
+        autoplay = !autoplay;
+        autoplay ? startAutoplay() : stopAutoplay();
+      });
+
+      // Pause on hover/focus
+      ['mouseenter','focusin','pointerdown'].forEach(evt => root.addEventListener(evt, () => autoplay && stopAutoplay()));
+      ['mouseleave','focusout','pointerup'].forEach(evt => root.addEventListener(evt, () => autoplay && startAutoplay()));
+
+      // Swipe support (pointer events)
+      let startX = 0, dx = 0, isDown = false;
+      track.addEventListener('pointerdown', (e) => { isDown = true; startX = e.clientX; track.setPointerCapture(e.pointerId); });
+      track.addEventListener('pointermove', (e) => { if (!isDown) return; dx = e.clientX - startX; });
+      track.addEventListener('pointerup', (e) => {
+        if (!isDown) return; isDown = false; const threshold = root.clientWidth * 0.15; // 15%
+        if (dx > threshold) prev(); else if (dx < -threshold) next(); dx = 0; track.releasePointerCapture(e.pointerId);
+      });
+
+      // Init
+      update();
+      startAutoplay();
+    })();
+  </script>
+</body>
+</html>
